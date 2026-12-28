@@ -1,0 +1,28 @@
+// The starting 25: id, name, detail, photographer, licence, Wikimedia Commons file. Photos are in sq/<id>.jpg
+export const CARS=[
+['m2','BMW M2','F87','Dinkun Chen','CC BY-SA 4.0','BMW M2 (F87) China.jpg'],
+['golfr','VW Golf R','Mk7, 2014–18','MrWalkr','CC BY-SA 4.0','Silver Golf R Front.jpg'],
+['z8','BMW Z8','','M 93','Attribution','BMW Z8 front 20100508.jpg'],
+['m5f10','BMW M5 (F10)','','Tokumeigakarinoaoshima','CC0','BMW M5 (F10) front.JPG'],
+['swift','Suzuki Swift Sport','1.6','Clément Bucco-Lechat','CC BY-SA 3.0','Geneva MotorShow 2013 - Suzuki Swift Sport white.jpg'],
+['amggts','Mercedes-AMG GT S','','Tokumeigakarinoaoshima','CC0','Mercedes-AMG GT S (C190) front.JPG'],
+['xjr','Jaguar XJR','X351, around 2015','Tokumeigakarinoaoshima','CC BY-SA 4.0','Jaguar XJR (X351) front.jpg'],
+['giulia','Alfa Romeo Giulia Quadrifoglio','V6, 2016–18','Tokumeigakarinoaoshima','CC BY-SA 4.0','Alfa Romeo GIULIA Quadrifoglio (ABA-95229) front.jpg'],
+['trackhawk','Jeep Grand Cherokee Trackhawk','','OWS Photography','CC BY 4.0','Jeep Grand Cherokee Trackhawk (WK2) Washington DC Metro Area, USA.jpg'],
+['500e','Mercedes 500E','W124','Tokumeigakarinoaoshima','CC BY-SA 4.0','Mercedes-Benz 500E (W124) front.jpg'],
+['930','Porsche 911 Turbo','930','Ermell','CC BY-SA 4.0','Porsche 911 Turbo (Typ 930-3.3)- 6280186.jpg'],
+['560sel','Mercedes 560 SEL','W126','Charles from Port Chester, New York','CC0','Mercedes-Benz 560 SEL (W126, 1989) (54874646380).jpg'],
+['sl63','Mercedes SL63','R231, around 2016','Ethan Llamas','CC BY-SA 4.0','Mercedes-AMG R231 FL SL 63 designo Diamond White Metallic 01.jpg'],
+['audi','Audi 100 S4','C4, 1992 (estate shown)','Rutger van der Maar','CC BY 2.0','Audi S4 Avant (C4).jpg'],
+['m5e39','BMW M5 (E39)','Around 2001','Neef - 2','CC BY-SA 3.0','BMW M5 E39 twins (cropped).jpg'],
+['750i','BMW 750i','E38, around 2001','nakhon100','CC BY 2.0','BMW 750iL E38 (10005605254).jpg'],
+['exige','Lotus Exige S','V6, around 2015','Alexandre Prévot','CC BY-SA 2.0','Lotus Exige S V6 - Flickr - Alexandre Prévot (1) (cropped).jpg'],
+['e63','Mercedes E-Class AMG','E63 S shown','Tokumeigakarinoaoshima','CC BY-SA 4.0','Mercedes-AMG E 63 S 4MATIC+ (W213).jpg'],
+['celica','Toyota Celica GT-Four','ST205','Tokumeigakarinoaoshima','CC BY-SA 4.0','Toyota CELICA GT-FOUR (E-ST205) front.jpg'],
+['22b','Subaru Impreza Turbo','22B shown','MrWalkr','CC BY-SA 4.0','1998 Subaru Impreza 22B STi.jpg'],
+['gt86','Toyota GT86','','Vauxford','CC BY-SA 4.0','2017 Toyota GT86 PRO D-4S 2.0 Front.jpg'],
+['qp','Maserati Quattroporte','2008','Rutger van der Maar','CC BY 2.0','2008 Maserati Quattroporte S 4.7 V8.jpg'],
+['saab','Saab 9-5 Aero','2003 car shown','Elise240SX','CC BY-SA 4.0','2003 Saab 9-5 Aero Sedan in Silver Metallic, Front Left, 03-16-2023.jpg'],
+['volvo','Volvo 850 T-5R','','Calreyn88','CC BY-SA 4.0','1995 Volvo 850 T5R Auto.jpg'],
+['eagle','Eagle Speedster','Based on the Jaguar E-Type','Calreyn88','CC BY-SA 4.0','1967 Eagle Speedster 1.jpg']
+].map(([id,n,d,by,l,f])=>({id,n,d,by,l,f}));

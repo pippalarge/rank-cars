@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Rank the cars</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Tap your favourites in order, then see how everyone voted.">
+<meta property="og:title" content="Rank the cars"><meta property="og:description" content="Tap your favourites in order, then see how everyone voted.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect y='7' width='32' height='18' rx='4' fill='%23ffd21a' stroke='%23111' stroke-width='2'/%3E%3Ctext x='16' y='21' font-family='Arial' font-weight='700' font-size='14' text-anchor='middle'%3E1%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&display=swap"><link rel="stylesheet" href="/shared.css">
+<style>
+body{padding-bottom:84px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,46%),1fr));gap:18px 12px}
+#grid .pick{border:0;background:none;padding:0;text-align:left;position:relative;display:block;width:100%}
+#grid img{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:6px;background:var(--field)}
+#grid b{display:block;font-weight:600;line-height:1.2;margin-top:7px}#grid small{font-size:14px;color:var(--soft);display:block}
+#grid .plate{position:absolute;top:8px;left:8px}#grid [aria-pressed=false] .plate{display:none}
+#grid [aria-pressed=true] :is(img,.none){outline:4px solid var(--plate);outline-offset:-4px}
+#grid .no{width:100%;margin-top:8px;border-color:var(--line)}#grid .no[aria-pressed=true]{border-color:var(--red);color:var(--red)}
+#grid .off :is(img,.none){filter:grayscale(1);opacity:.45}
+#nos{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 22px}#nos button{border:2px solid var(--red);color:var(--red);background:var(--bg);border-radius:22px;padding:4px 14px;font-weight:600}
+#grid .mv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+#list{list-style:none;margin:18px 0;padding:0;display:grid;gap:8px}
+#list li{display:grid;grid-template-columns:44px 64px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--bg);border-radius:6px;padding:6px}
+#list :is(img,.none){width:64px;height:64px;border-radius:4px;display:block}#list .none{font-size:0;padding:0}
+#list b{font-weight:600;line-height:1.15}#list .k{display:flex;gap:6px}#list .ud{width:44px}#list .x{border-color:transparent;background:none;font-size:22px;width:36px}
+@media(max-width:420px){#list li{grid-template-columns:44px minmax(0,1fr) auto}#list :is(img,.none){display:none}}
+#bar{position:fixed;inset:auto 0 0;background:var(--ink);color:var(--bg);padding:10px max(4vw,16px) calc(10px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:600}
+#bar a{color:#111;background:var(--plate);border-radius:6px;padding:10px 16px;text-decoration:none}
+</style></head><body>
+<header class="band"><div class="in"><h1>Rank the cars</h1><p>Tap your top 5 in order, favourite first. That’s all you need, but you can carry on and rank as many as you like. Use ▲ and ▼ to change the order, and <b>Not for me</b> to flag any you don’t like.</p></div></header>
+<main>
+<section class="band"><div class="in" id="grid"></div></section>
+<section class="band tint" id="mine"><div class="in"><h2>Your ranking</h2>
+<p id="tip"></p><ol id="list"></ol><div id="nob" hidden><h3>Not for you</h3><div id="nos"></div></div>
+<form class="form" id="send"><label>Your name<input id="name" autocomplete="given-name" maxlength="30"></label>
+<div class="row"><button class="b on" id="go">Submit my ranking</button><button class="b" type="button" id="clear">Clear all</button></div></form>
+<p class="said" id="said" role="status"></p>
+<p class="small">Your name and ranking go to the organiser. You can change your ranking and submit again from this device.</p></div></section>
+<section class="band" id="results"><div class="in"><h2>Group leaderboard</h2><p id="count"></p>
+<p id="lock"><b>Submit your ranking to unlock the leaderboard.</b> A top 5 is enough.</p>
+<div class="row" style="margin-top:14px"><button class="b" id="show" hidden>Refresh</button></div>
+<p class="said bad" id="rsaid" role="status"></p><ol class="res" id="res"></ol>
+<p class="small" id="how" hidden>Sorted by average position, so lower is better. Cars someone flagged as not for them count as that person’s bottom places. Cars they left out share the places in between.</p></div></section>
+<section class="band tint"><div class="in"><h2>Suggest a car</h2><p>Is something missing? The organiser checks suggestions before they join the list.</p>
+<form class="form" id="sug"><label>Car<input id="scar" maxlength="50"></label><label>Year or version (optional)<input id="sdet" maxlength="60"></label>
+<label>Photo (optional)<input id="spic" type="file" accept="image/*"></label><div><button class="b on" id="sgo">Send suggestion</button></div></form>
+<p class="said" id="ssaid" role="status"></p></div></section>
+<section class="band"><div class="in"><details><summary style="font-weight:600;cursor:pointer;min-height:44px">Photo credits</summary><p class="small">The original 25 photos are from Wikimedia Commons, cropped to squares, some with a blurred border added. Each stays under its own licence.</p><ul id="cred" class="small" style="padding-left:18px"></ul></details></div></section>
+</main>
+<div id="bar"><span id="num"></span><a href="#mine" id="see">See my ranking</a></div>
+<script type="module">
+import {CARS} from '/cars.js';
+import {$,esc,pic,api,board,square} from '/shared.js';
+const KEY='rankcars';let cars=CARS,S={r:[],x:[],name:'',voter:'',sent:''},undo=null;
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&Array.isArray(o.r))S={...S,...o};if(!Array.isArray(S.x))S.x=[]}catch{}
+if(!/^[a-f0-9-]{36}$/.test(S.voter))S.voter=crypto.randomUUID();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const by=()=>Object.fromEntries(cars.map(c=>[c.id,c]));
+const say=(id,t,bad)=>{$(id).textContent=t;$(id).classList.toggle('bad',!!bad)};
+const known=(k='r')=>{const b=by();return S[k].filter(i=>Object.hasOwn(b,i))};
+const MIN=5,sig=()=>known().join()+'|'+known('x').sort().join();
+function grid(){
+  $('grid').innerHTML=cars.map(c=>`<div data-id="${esc(c.id)}"><button class="pick" aria-pressed="false">${pic(c)}<span class="plate"></span><b>${esc(c.n)}</b><small>${esc(c.d)}</small></button><div class="mv" hidden><button class="ud" data-m="-1" aria-label="Move ${esc(c.n)} up">▲ Up</button><button class="ud" data-m="1" aria-label="Move ${esc(c.n)} down">▼ Down</button></div><button class="ud no" data-no aria-pressed="false" aria-label="${esc(c.n)}: not for me">Not for me</button></div>`).join('');draw();
+}
+function draw(){
+  const b=by(),r=known(),x=known('x');
+  for(const el of $('grid').children){const p=r.indexOf(el.dataset.id),m=el.querySelector('.mv'),f=el.lastChild,no=x.includes(el.dataset.id);el.classList.toggle('off',no);f.hidden=p>=0;f.setAttribute('aria-pressed',no);f.textContent=no?'Not for me ×':'Not for me';el.firstChild.setAttribute('aria-pressed',p>=0);el.querySelector('.plate').textContent=p<0?'':p+1;m.hidden=p<0;m.children[0].disabled=p===0;m.children[1].disabled=p===r.length-1}
+  $('list').innerHTML=r.map((id,i)=>{const n=esc(b[id].n);return `<li data-id="${esc(id)}"><span class="plate">${i+1}</span>${pic(b[id])}<b>${n}</b><span class="k"><button class="ud" data-m="-1" aria-label="Move ${n} up"${i?'':' disabled'}>▲</button><button class="ud" data-m="1" aria-label="Move ${n} down"${i<r.length-1?'':' disabled'}>▼</button><button class="ud x" data-m="0" aria-label="Remove ${n}">×</button></span></li>`}).join('');
+  $('nob').hidden=!x.length;$('nos').innerHTML=x.map(i=>`<button data-id="${esc(i)}" aria-label="Unflag ${esc(b[i].n)}">${esc(b[i].n)} ×</button>`).join('');
+  $('tip').textContent=r.length&&r.length<MIN?`Pick ${MIN-r.length} more to complete your top 5.`:r.length===MIN?'That’s your top 5. Submit it now, or keep going to rank more.':r.length?'Use ▲ and ▼ to move a car up or down, or × to take it out.':'Nothing ranked yet. Tap a car above to start.';
+  $('go').disabled=r.length<MIN;$('go').textContent=r.length<MIN?`Pick ${MIN-r.length} more to submit`:S.sent?'Update my ranking':r.length===MIN?'Submit my top 5':'Submit my ranking';
+  $('clear').disabled=!r.length&&!x.length&&!undo;$('clear').textContent=undo?'Undo clear':'Clear all';
+  $('num').textContent=r.length<MIN?`${r.length} of your top 5`:r.length===MIN?'Top 5 done':`${r.length} of ${cars.length} ranked`;$('see').textContent=r.length<MIN||S.sent===sig()?'See my ranking':'Review and submit';save();
+}
+function act(e){
+  const b=e.target.closest('button');if(!b)return;
+  const id=b.closest('[data-id]').dataset.id,m=b.dataset.m,r=known(),i=r.indexOf(id);let x=known('x');undo=null;
+  if('no' in b.dataset)x=x.includes(id)?x.filter(q=>q!==id):[...x,id];
+  else if(+m){r.splice(i,1);r.splice(i+ +m,0,id)}else if(i>=0)r.splice(i,1);else{r.push(id);x=x.filter(q=>q!==id)}
+  S.r=r;S.x=x;const inList=b.closest('#list');draw();if(S.sent)say('said',sig()===S.sent?'':'You’ve changed your ranking. Submit again to update it.');
+  if(inList&&+m){const k=$('list').children[i+ +m];(k.querySelector(`[data-m="${m}"]:not(:disabled)`)||k.querySelector('button:not(:disabled)')).focus({preventScroll:true})}
+}
+$('grid').onclick=$('list').onclick=act;
+$('clear').onclick=()=>{if(undo){[S.r,S.x]=undo;undo=null}else{undo=[S.r,S.x];S.r=[];S.x=[]}draw()};
+$('nos').onclick=e=>{const b=e.target.closest('button');if(b){S.x=S.x.filter(i=>i!==b.dataset.id);undo=null;draw();if(S.sent)say('said',sig()===S.sent?'':'You’ve changed your ranking. Submit again to update it.')}};
+$('name').value=S.name;$('name').oninput=e=>{S.name=e.target.value;save()};
+const gate=()=>{$('lock').hidden=!!S.sent;$('show').hidden=!S.sent;if(!S.sent){$('res').innerHTML='';$('how').hidden=true}};
+const people=n=>$('count').textContent=n?`${n} ${n===1?'person has':'people have'} voted so far.`:'No votes yet. Be the first.';
+function take(d){if(d.cars.map(c=>c.id+c.n+c.d+c.v).join()!==cars.map(c=>c.id+c.n+c.d+c.v).join()){cars=d.cars;grid()}people(d.voters);
+  if(d.results){board($('res'),d);$('how').hidden=!d.voters;$('rsaid').textContent=''}}
+$('send').onsubmit=async e=>{e.preventDefault();
+  if(!S.name.trim()){say('said','Add your name first.',1);$('name').focus();return}
+  const r=known(),now=sig();$('go').disabled=true;say('said','Sending…');
+  try{const d=await api('vote',{voter:S.voter,name:S.name,order:r,no:known('x')});S.sent=now;gate();take(d);say('said','Your ranking is in. Scroll down to see how everyone voted.')}catch(x){say('said',x.message,1)}draw()};
+async function load(){
+  try{take(await api('state'));if(S.sent)take(await api('results',{voter:S.voter}))}
+  catch(x){if(x.status===403){S.sent='';gate();draw()}else $('rsaid').textContent=x.message}
+}
+$('show').onclick=async()=>{$('show').disabled=true;await load();$('show').disabled=false};
+$('sug').onsubmit=async e=>{e.preventDefault();const car=$('scar').value.trim();
+  if(!car){say('ssaid','Which car would you like to suggest?',1);$('scar').focus();return}
+  $('sgo').disabled=true;say('ssaid','Sending…');
+  try{const f=$('spic').files[0];await api('suggest',{car,detail:$('sdet').value,name:S.name,photo:f?await square(f):''});$('sug').reset();say('ssaid','Thanks. The organiser will take a look.')}catch(x){say('ssaid',x.message,1)}$('sgo').disabled=false};
+$('cred').innerHTML=CARS.map(c=>`<li><a style="color:inherit" href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(c.f.replace(/ /g,'_'))}">${esc(c.n)}</a>: ${esc(c.by)}, ${esc(c.l)}</li>`).join('');
+grid();gate();load();
+</script></body></html>

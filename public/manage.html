@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Manage the car ranking</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&display=swap"><link rel="stylesheet" href="/shared.css">
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:16px;margin-top:18px}
+.card{background:var(--bg);border-radius:8px;padding:14px;display:grid;gap:10px;align-content:start}.card img{width:100%;height:auto;border-radius:6px;display:block}
+.card .none{aspect-ratio:3/1}#votes details{border-top:1px solid var(--line);padding:4px 0}#votes summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;font-weight:600}#votes ol{margin:0 0 12px;padding-left:28px}
+.tag{font-weight:600;font-size:15px}
+</style></head><body>
+<header class="band"><div class="in"><h1>Manage the car ranking</h1><p>See every vote, remove joke ones, and choose which suggested cars join the list.</p></div></header>
+<main><section class="band" id="login"><div class="in"><form class="form" id="lf" style="margin:0"><label>Passcode<input id="key" type="password" autocomplete="current-password"></label><div><button class="b on">Open</button></div></form></div></section>
+<div class="in band" style="padding-block:0"><p class="said" id="said" role="status"></p></div>
+<div id="app" hidden>
+<section class="band tint"><div class="in"><h2>Suggested cars</h2><p id="ns"></p><div class="cards" id="sugs"></div></div></section>
+<section class="band"><div class="in"><div class="row" style="justify-content:space-between"><h2>Leaderboard</h2><button class="b" id="re">Refresh</button></div><p id="nv"></p><ol class="res" id="res"></ol></div></section>
+<section class="band tint"><div class="in"><h2>Votes</h2><div id="votes" style="margin-top:16px"></div><button class="b" id="csv" style="margin-top:14px">Download as a spreadsheet (CSV)</button></div></section>
+</div></main>
+<script type="module">
+import {$,esc,pic,api,board,square} from '/shared.js';
+let key='',D=null;try{key=sessionStorage.getItem('rankkey')||''}catch{}
+const say=(t,bad)=>{$('said').textContent=t;$('said').classList.toggle('bad',!!bad)};
+async function call(b,msg=''){say('Working…');try{D=await api('manage',{key,...b});try{sessionStorage.setItem('rankkey',key)}catch{}draw();say(msg);return 1}catch(x){say(x.message,1);$('said').scrollIntoView({block:'center'})}}
+function draw(){
+  $('login').hidden=true;$('app').hidden=false;const n=Object.fromEntries(D.cars.map(c=>[c.id,c.n])),w=D.sugs.filter(s=>!s.ok).length;
+  $('ns').textContent=D.sugs.length?`${w} waiting for you to check.`:'None yet.';
+  $('sugs').innerHTML=D.sugs.map(s=>`<form class="card" data-id="${esc(s.id)}">${pic(s)}<span class="tag">${s.ok?'In the list':'Waiting'}${s.by?`, from ${esc(s.by)}`:''}</span><label>Car<input name="n" maxlength="50" value="${esc(s.n)}"></label><label>Year or version<input name="d" maxlength="60" value="${esc(s.d)}"></label><label>${s.img?'Replace photo':'Add a photo'}<input name="p" type="file" accept="image/*"></label><div class="row"><button class="b on" name="ok">${s.ok?'Save changes':'Add to list'}</button>${s.ok?'<button class="b" name="off">Take off list</button>':''}<button class="b" name="drop">Delete</button></div></form>`).join('');
+  $('nv').textContent=D.votes.length?`From ${D.votes.length} ${D.votes.length===1?'vote':'votes'}. Lower is better.`:'No votes yet.';board($('res'),D);
+  $('votes').innerHTML=D.votes.map(v=>`<details><summary>${esc(v.n)}<span class="small">${new Date(v.t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span></summary><ol>${v.o.filter(i=>Object.hasOwn(n,i)).map(i=>`<li>${esc(n[i])}</li>`).join('')}</ol>${v.x.some(i=>Object.hasOwn(n,i))?`<p style="margin:0 0 12px"><b>Not for them:</b> ${v.x.filter(i=>Object.hasOwn(n,i)).map(i=>esc(n[i])).join(', ')}</p>`:''}<button class="b" data-un="${esc(v.id)}">Delete this vote</button></details>`).join('');$('csv').disabled=!D.votes.length;
+}
+// Deleting needs a second tap.
+const sure=b=>{if(b.dataset.sure)return true;const t=b.textContent;b.dataset.sure=1;b.textContent='Tap again to delete';setTimeout(()=>{delete b.dataset.sure;b.textContent=t},4000)};
+$('lf').onsubmit=e=>{e.preventDefault();key=$('key').value;call({action:'list'})};
+$('re').onclick=()=>call({action:'list'},'Up to date.');
+$('sugs').onsubmit=async e=>{e.preventDefault();const f=e.target,b=e.submitter,id=f.dataset.id;
+  if(b.name==='drop'){if(sure(b))call({action:'drop',id},'Deleted.');return}
+  try{const p=f.elements.p.files[0],ok=b.name==='ok';await call({action:'save',id,ok,n:f.elements.n.value,d:f.elements.d.value,photo:p?await square(p):''},ok?'Saved. It’s in the list.':'Taken off the list.')}catch(x){say(x.message,1)}};
+$('votes').onclick=e=>{const b=e.target.closest('[data-un]');if(b&&sure(b))call({action:'unvote',id:b.dataset.un},'Vote deleted.')};
+$('csv').onclick=()=>{const q=s=>{s=String(s);return '"'+(/^[=+\-@]/.test(s)?"'"+s:s).replace(/"/g,'""')+'"'};
+  const rows=[['Name','Time',...D.cars.map(c=>c.n)],...D.votes.map(v=>[v.n,new Date(v.t).toLocaleString('en-GB'),...D.cars.map(c=>v.o.indexOf(c.id)+1||(v.x.includes(c.id)?'Not for me':''))])];
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}));a.download='car-ranking-votes.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+if(key)call({action:'list'});
+</script></body></html>
