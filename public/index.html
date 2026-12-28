@@ -27,7 +27,7 @@ body{padding-bottom:84px}
 #list b{font-weight:600;line-height:1.15}#list .k{display:flex;gap:6px}#list .ud{width:44px}#list .x{border-color:transparent;background:none;font-size:22px;width:36px}
 @media(max-width:420px){#list li{grid-template-columns:44px minmax(0,1fr) auto}#list :is(img,.none){display:none}}
 #bar{position:fixed;inset:auto 0 0;background:var(--ink);color:var(--bg);padding:10px max(4vw,16px) calc(10px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:600}
-#bar a{color:#111;background:var(--plate);border-radius:6px;padding:10px 16px;text-decoration:none}
+#bar button{color:#111;background:var(--plate);border:0;border-radius:6px;padding:10px 16px;font-weight:600}#bar button:disabled{opacity:.6}
 </style></head><body>
 <header class="band"><div class="in"><h1>Rank the cars</h1><p>Tap your top 5 in order, favourite first. That’s all you need, but you can carry on and rank as many as you like. Use ▲ and ▼ to change the order.</p></div></header>
 <main>
@@ -50,7 +50,7 @@ body{padding-bottom:84px}
 <section class="band"><div class="in"><details><summary style="font-weight:600;cursor:pointer;min-height:44px">Photo credits</summary><p class="small">The photos of the original 25 cars are from Wikimedia Commons, cropped to squares, some with a blurred border added. Each stays under its own licence.</p><ul id="cred" class="small" style="padding-left:18px"></ul></details></div></section>
 </main>
 <dialog id="pics" aria-labelledby="pt"><div class="top"><h3 id="pt"></h3><button class="b" id="px">Close</button></div><div id="strip" tabindex="0"></div><div class="nav"><button class="ud" id="pb" aria-label="Previous photo">◀</button><span id="pn" role="status"></span><button class="ud" id="pf" aria-label="Next photo">▶</button></div></dialog>
-<div id="bar"><span id="num"></span><a href="#mine" id="see">See my ranking</a></div>
+<div id="bar"><span id="num"></span><button id="see">See my ranking</button></div>
 <script type="module">
 import {CARS} from '/cars.js';
 import {$,esc,has,uuid,pic,api,board,square} from '/shared.js';
@@ -73,7 +73,7 @@ function draw(){
   $('tip').textContent=r.length&&r.length<MIN?`Pick ${MIN-r.length} more to complete your top 5.`:r.length===MIN?'That’s your top 5. Submit it now, or keep going to rank more.':r.length?'Use ▲ and ▼ to move a car up or down, or × to take it out.':'Nothing ranked yet. Tap a car above to start.';
   $('go').textContent=r.length<MIN?`Pick ${MIN-r.length} more to submit`:S.sent?'Update my ranking':r.length===MIN?'Submit my top 5':'Submit my ranking';
   $('clear').disabled=!r.length&&!undo;$('clear').textContent=undo?'Undo clear':'Clear all';
-  $('num').textContent=r.length<MIN?`${r.length} of your top 5`:r.length===MIN?'Top 5 done':`${r.length} of ${cars.length} ranked`;$('see').textContent=r.length<MIN||S.sent===sig()?'See my ranking':'Review and submit';save();
+  $('num').textContent=r.length<MIN?`${r.length} of your top 5`:r.length===MIN?'Top 5 done':`${r.length} of ${cars.length} ranked`;$('see').textContent=r.length<MIN?'See my ranking':S.sent===sig()?'See leaderboard':$('go').textContent;save();
 }
 function act(e){
   const b=e.target.closest('button');if(!b)return;
@@ -102,15 +102,22 @@ const gate=()=>{$('lock').hidden=!!S.sent;$('show').hidden=!S.sent;if(!S.sent){$
 const people=n=>$('count').textContent=n?`${n} ${n===1?'person has':'people have'} voted so far.`:'No votes yet. Be the first.';
 function take(d){if(d.cars.map(c=>c.id+c.n+c.d+c.v).join()!==cars.map(c=>c.id+c.n+c.d+c.v).join()){cars=d.cars.map(c=>({...c,x:X[c.id]}));grid()}people(d.voters);
   if(d.results){board($('res'),d);$('how').hidden=!d.voters;$('rsaid').textContent=''}}
-$('send').onsubmit=async e=>{e.preventDefault();
+async function submit(from){
   // Read the box itself: some phones fill in a name without telling the page.
   S.name=$('name').value;save();
   const r=known(),now=sig(),left=MIN-r.length;
-  dbg(`Submit tapped: ${r.length} ranked, name ${S.name.trim()?'filled in':'EMPTY'}, voter id ${/^[a-f0-9-]{36}$/.test(S.voter)?'ok':'BAD'}`);
+  dbg(`Submit tapped (${from}): ${r.length} ranked, name ${S.name.trim()?'filled in':'EMPTY'}, voter id ${/^[a-f0-9-]{36}$/.test(S.voter)?'ok':'BAD'}`);
   if(left>0){say('said',`Pick ${left} more ${left===1?'car':'cars'} first, to make a top 5.`,1);$('said').scrollIntoView({block:'center'});return}
-  if(!S.name.trim()){say('said','Add your name first.',1);$('name').focus();return}
-  $('go').disabled=true;say('said','Sending…');
-  try{const d=await api('vote',{voter:S.voter,name:S.name,order:r});S.sent=now;gate();take(d);say('said','Your ranking is in. Scroll down to see how everyone voted.')}catch(x){dbg('Submit failed: '+x.message);say('said',x.message,1);$('said').scrollIntoView({block:'center'})}$('go').disabled=false;draw()};
+  if(!S.name.trim()){say('said','Add your name first.',1);$('name').scrollIntoView({block:'center'});$('name').focus({preventScroll:true});return}
+  $('go').disabled=$('see').disabled=true;say('said','Sending…');$('said').scrollIntoView({block:'center'});
+  try{const d=await api('vote',{voter:S.voter,name:S.name,order:r});S.sent=now;gate();take(d);say('said','Your ranking is in. Scroll down to see how everyone voted.')}catch(x){dbg('Submit failed: '+x.message);say('said',x.message,1);$('said').scrollIntoView({block:'center'})}$('go').disabled=$('see').disabled=false;draw();
+}
+$('send').onsubmit=e=>{e.preventDefault();submit('form')};
+// The bottom bar's button always does what it says, wherever you are on the page.
+$('see').onclick=()=>{
+  const n=known().length;dbg('Bottom button tapped: '+$('see').textContent);
+  if(n<MIN)$('mine').scrollIntoView();else if(S.sent===sig())$('results').scrollIntoView();else submit('bottom bar');
+};
 async function load(){
   try{take(await api('state'));if(S.sent)take(await api('results',{voter:S.voter}))}
   catch(x){if(x.status===403){S.sent='';gate();draw()}else $('rsaid').textContent=x.message}
