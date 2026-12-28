@@ -1,12 +1,28 @@
 import {createHash,timingSafeEqual} from 'node:crypto';
+import {createClient} from 'redis';
 import {CARS} from '../public/cars.js';
 
 const P='cars25:';
-// Talks to an Upstash Redis database through its REST address. Vercel fills these in when the database is connected.
+// Finds the database. Vercel adds its address when the database is connected, sometimes with a prefix in front of the name.
+const E=process.env,find=re=>Object.keys(E).filter(k=>re.test(k)&&E[k]).map(k=>E[k])[0];
+let client;
+async function direct(url,cmd){
+  if(!client?.isOpen){
+    client=createClient({url,socket:{connectTimeout:5000,reconnectStrategy:n=>n<3&&200}});
+    client.on('error',e=>console.error('redis:',e.message));
+    await client.connect();
+  }
+  return client.sendCommand(cmd.map(String));
+}
+// Works with Upstash (a web address and a token) and with a standard redis:// address.
 export async function redis(...cmd){
-  const url=process.env.KV_REST_API_URL||process.env.UPSTASH_REDIS_REST_URL,token=process.env.KV_REST_API_TOKEN||process.env.UPSTASH_REDIS_REST_TOKEN;
-  if(!url||!token)throw new Oops(503,'The database isn’t connected yet.');
   cmd[1]=P+cmd[1];
+  const url=find(/(KV_REST_API|REDIS_REST)_URL$/),token=find(/(KV_REST_API|REDIS_REST)_TOKEN$/),tcp=find(/(REDIS|KV)_URL$/);
+  if(!(url&&token)){
+    if(tcp&&/^rediss?:/.test(tcp))return direct(tcp,cmd);
+    console.error('No database settings found. Related names present:',Object.keys(E).filter(k=>/REDIS|KV_|UPSTASH/.test(k)).join(', ')||'none');
+    throw new Oops(503,'The database isn’t connected yet. In Vercel, connect it to this project, then redeploy.');
+  }
   const r=await fetch(url,{method:'POST',headers:{Authorization:`Bearer ${token}`},body:JSON.stringify(cmd)});
   const j=await r.json();
   if(!r.ok||j.error)throw new Error('redis: '+(j.error||r.status));
@@ -46,7 +62,8 @@ export const text=(v,max)=>String(v??'').replace(/[\u0000-\u001f\u007f\u202a-\u2
 export const norm=s=>s.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
 
 export async function hash(key){
-  const a=await redis('HGETALL',key)||[],o=[];
+  let a=await redis('HGETALL',key)||[];const o=[];
+  if(!Array.isArray(a))a=Object.entries(a).flat();
   for(let i=0;i<a.length;i+=2)o.push({id:a[i],...JSON.parse(a[i+1])});
   return o;
 }

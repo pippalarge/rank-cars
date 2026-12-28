@@ -1,1 +1,1 @@
-{"name":"rank-cars","private":true,"type":"module","engines":{"node":">=20"}}
+{"name":"rank-cars","private":true,"type":"module","engines":{"node":">=20"},"dependencies":{"redis":"^6.4.0"}}
