@@ -7,19 +7,20 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&display=swap"><link rel="stylesheet" href="/shared.css">
 <style>
 body{padding-bottom:84px}
-#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,46%),1fr));gap:18px 12px}
-#grid .pick{border:0;background:none;padding:0;text-align:left;position:relative;display:block;width:100%}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,46%),1fr));gap:26px 14px}
+#grid>div{display:flex;flex-direction:column}#grid .ph{position:relative}
+#grid .pick{border:0;background:none;padding:0;display:block;width:100%;border-radius:6px}
 #grid img{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:6px;background:var(--field)}
-#grid b{display:block;font-weight:600;line-height:1.2;margin-top:7px}#grid small{font-size:14px;color:var(--soft);display:block}
+#grid b{display:block;font-weight:600;line-height:1.2;margin-top:7px}#grid small{font-size:15px;line-height:1.3;min-height:1.3em;color:var(--soft);display:block}
 #grid .plate{position:absolute;top:8px;left:8px}#grid [aria-pressed=false] .plate{display:none}
 #grid [aria-pressed=true] :is(img,.none){outline:4px solid var(--plate);outline-offset:-4px}
-#grid .more{width:100%;margin-top:8px;border-color:var(--line)}
+#grid .slot{height:44px;margin-top:2px}#grid .more{width:100%;border:0;background:none;padding:0;font-weight:600;font-size:16px;text-decoration:underline;text-underline-offset:3px}
 #pics{border:0;padding:0;background:var(--bg);color:var(--ink);border-radius:10px;width:min(640px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px)}#pics::backdrop{background:rgba(0,0,0,.75)}
 #pics .top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 10px 10px 16px}
 #strip{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}#strip::-webkit-scrollbar{display:none}
 #strip img{flex:0 0 100%;width:100%;height:auto;aspect-ratio:1;scroll-snap-align:start;background:var(--field)}
 #pics .nav{display:flex;justify-content:space-between;align-items:center;padding:10px}#pics .nav .ud{width:56px}
-#grid .mv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+#grid .mv{display:grid;grid-template-columns:1fr 1fr;gap:8px}#grid .act{margin-top:auto;padding-top:10px}#grid .add{width:100%}
 #list{list-style:none;margin:18px 0;padding:0;display:grid;gap:8px}
 #list li{display:grid;grid-template-columns:44px 64px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--bg);border-radius:6px;padding:6px}
 #list :is(img,.none){width:64px;height:64px;border-radius:4px;display:block}#list .none{font-size:0;padding:0}
@@ -41,7 +42,7 @@ body{padding-bottom:84px}
 <p id="lock"><b>Submit your ranking to unlock the leaderboard.</b> A top 5 is enough.</p>
 <div class="row" style="margin-top:14px"><button class="b" id="show" hidden>Refresh</button></div>
 <p class="said bad" id="rsaid" role="status"></p><ol class="res" id="res"></ol>
-<p class="small" id="how" hidden>Sorted by average position, so lower is better. Cars someone left out share the average of that person’s remaining places.</p></div></section>
+<p class="small" id="how" hidden>Based on everyone’s average ranking. An equals sign means a tie.</p></div></section>
 <section class="band tint"><div class="in"><h2>Suggest a car</h2><p>Is something missing? The organiser checks suggestions before they join the list.</p>
 <form class="form" id="sug"><label>Car<input id="scar" maxlength="50"></label><label>Year or version (optional)<input id="sdet" maxlength="60"></label>
 <label>Photo (optional)<input id="spic" type="file" accept="image/*"></label><div><button class="b on" id="sgo">Send suggestion</button></div></form>
@@ -62,11 +63,11 @@ const say=(id,t,bad)=>{$(id).textContent=t;$(id).classList.toggle('bad',!!bad)};
 const known=()=>{const b=by();return S.r.filter(i=>Object.hasOwn(b,i))};
 const MIN=5,sig=()=>known().join();
 function grid(){
-  $('grid').innerHTML=cars.map(c=>`<div data-id="${esc(c.id)}"><button class="pick" aria-pressed="false">${pic(c)}<span class="plate"></span><b>${esc(c.n)}</b><small>${esc(c.d)}</small></button><div class="mv" hidden><button class="ud" data-m="-1" aria-label="Move ${esc(c.n)} up">▲ Up</button><button class="ud" data-m="1" aria-label="Move ${esc(c.n)} down">▼ Down</button></div>${c.x?.length?`<button class="ud more" data-more aria-label="More images of ${esc(c.n)}">More images</button>`:''}</div>`).join('');draw();
+  $('grid').innerHTML=cars.map(c=>`<div data-id="${esc(c.id)}"><div class="ph"><button class="pick" aria-pressed="false" aria-label="Rank ${esc(c.n)}">${pic(c)}<span class="plate"></span></button></div><b>${esc(c.n)}</b><small>${esc(c.d)}</small><div class="act"><button class="ud add" aria-label="Add ${esc(c.n)} to my ranking">Add to ranking</button><div class="mv" hidden><button class="ud" data-m="-1" aria-label="Move ${esc(c.n)} up">▲ Up</button><button class="ud" data-m="1" aria-label="Move ${esc(c.n)} down">▼ Down</button></div><div class="slot">${c.x?.length?`<button class="more" data-more aria-label="More images of ${esc(c.n)}">More images</button>`:''}</div></div></div>`).join('');draw();
 }
 function draw(){
   const b=by(),r=known();
-  for(const el of $('grid').children){const p=r.indexOf(el.dataset.id),m=el.querySelector('.mv');el.firstChild.setAttribute('aria-pressed',p>=0);el.querySelector('.plate').textContent=p<0?'':p+1;m.hidden=p<0;m.children[0].disabled=p===0;m.children[1].disabled=p===r.length-1}
+  for(const el of $('grid').children){const p=r.indexOf(el.dataset.id),m=el.querySelector('.mv');el.querySelector('.pick').setAttribute('aria-pressed',p>=0);el.querySelector('.add').hidden=p>=0;el.querySelector('.plate').textContent=p<0?'':p+1;m.hidden=p<0;m.children[0].disabled=p===0;m.children[1].disabled=p===r.length-1}
   $('list').innerHTML=r.map((id,i)=>{const n=esc(b[id].n);return `<li data-id="${esc(id)}"><span class="plate">${i+1}</span>${pic(b[id])}<b>${n}</b><span class="k"><button class="ud" data-m="-1" aria-label="Move ${n} up"${i?'':' disabled'}>▲</button><button class="ud" data-m="1" aria-label="Move ${n} down"${i<r.length-1?'':' disabled'}>▼</button><button class="ud x" data-m="0" aria-label="Remove ${n}">×</button></span></li>`}).join('');
   $('tip').textContent=r.length&&r.length<MIN?`Pick ${MIN-r.length} more to complete your top 5.`:r.length===MIN?'That’s your top 5. Submit it now, or keep going to rank more.':r.length?'Use ▲ and ▼ to move a car up or down, or × to take it out.':'Nothing ranked yet. Tap a car above to start.';
   $('go').disabled=r.length<MIN;$('go').textContent=r.length<MIN?`Pick ${MIN-r.length} more to submit`:S.sent?'Update my ranking':r.length===MIN?'Submit my top 5':'Submit my ranking';

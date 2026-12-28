@@ -76,9 +76,9 @@ export function results(list,votes){
   for(const v of votes){
     const offered=v.c.filter(i=>live.has(i)),order=v.o.filter(i=>live.has(i)),rest=(order.length+1+offered.length)/2;
     if(!order.length)continue;
-    for(const id of offered){const p=order.indexOf(id),s=sum[id]??={t:0,n:0};s.t+=p>=0?p+1:rest;s.n++}
+    for(const id of offered){const p=order.indexOf(id),s=sum[id]??={t:0,n:0,k:0};s.t+=p>=0?p+1:rest;s.n++;if(p>=0)s.k++}
   }
-  return list.map(c=>({id:c.id,avg:sum[c.id]?sum[c.id].t/sum[c.id].n:null,votes:sum[c.id]?.n||0})).sort((a,b)=>(a.avg??1e9)-(b.avg??1e9));
+  return list.map(c=>({id:c.id,avg:sum[c.id]?sum[c.id].t/sum[c.id].n:null,picks:sum[c.id]?.k||0})).sort((a,b)=>(a.avg??1e9)-(b.avg??1e9));
 }
 // Photos arrive already shrunk to a square JPEG by the browser.
 export function photo(p){
