@@ -8,7 +8,7 @@ export async function api(path,body){
 }
 export function board(el,d){
   const by=Object.fromEntries(d.cars.map(c=>[c.id,c])),t=d.results.filter(x=>x.avg!==null),N=d.cars.length;let pos=0;
-  el.innerHTML=t.map((x,i)=>{if(!i||x.avg-t[i-1].avg>1e-9)pos=i+1;return `<li><span class="plate">${pos}</span><b>${esc(by[x.id].n)}${x.no?`<small>${Number(x.no)} not keen</small>`:''}</b><em>${x.avg.toFixed(1)}</em><span class="t"><i style="width:${Math.max(2,(N+1-x.avg)/N*100)}%"></i></span></li>`}).join('');
+  el.innerHTML=t.map((x,i)=>{if(!i||x.avg-t[i-1].avg>1e-9)pos=i+1;return `<li><span class="plate">${pos}</span><b>${esc(by[x.id].n)}</b><em>${x.avg.toFixed(1)}</em><span class="t"><i style="width:${Math.max(2,(N+1-x.avg)/N*100)}%"></i></span></li>`}).join('');
 }
 // Fits the whole photo into a square, with a blurred copy filling any gap.
 export async function square(file){

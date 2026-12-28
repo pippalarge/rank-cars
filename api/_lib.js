@@ -69,17 +69,16 @@ export async function hash(key){
 }
 export const cars=sugs=>[...CARS.map(({id,n,d})=>({id,n,d})),...sugs.filter(s=>s.ok).sort((a,b)=>a.t-b.t).map(s=>({id:s.id,n:s.n,d:s.d,img:s.img?1:0,v:s.v||0}))];
 
-// Average position per car. Cars a voter flagged as not for them share that voter's bottom places.
-// Cars they simply left out share the places in between.
+// Average position per car. Cars a voter left out share the average of that voter's remaining places.
 // A car added after someone voted isn't counted against it in that vote.
 export function results(list,votes){
   const live=new Set(list.map(c=>c.id)),sum={};
   for(const v of votes){
-    const offered=v.c.filter(i=>live.has(i)),order=v.o.filter(i=>live.has(i)),no=(v.x||[]).filter(i=>live.has(i)),N=offered.length,rest=(order.length+1+N-no.length)/2,last=N-(no.length-1)/2;
-    if(!order.length&&!no.length)continue;
-    for(const id of offered){const p=order.indexOf(id),s=sum[id]??={t:0,n:0,x:0},bad=no.includes(id);s.t+=p>=0?p+1:bad?last:rest;s.n++;if(bad)s.x++}
+    const offered=v.c.filter(i=>live.has(i)),order=v.o.filter(i=>live.has(i)),rest=(order.length+1+offered.length)/2;
+    if(!order.length)continue;
+    for(const id of offered){const p=order.indexOf(id),s=sum[id]??={t:0,n:0};s.t+=p>=0?p+1:rest;s.n++}
   }
-  return list.map(c=>({id:c.id,avg:sum[c.id]?sum[c.id].t/sum[c.id].n:null,votes:sum[c.id]?.n||0,no:sum[c.id]?.x||0})).sort((a,b)=>(a.avg??1e9)-(b.avg??1e9));
+  return list.map(c=>({id:c.id,avg:sum[c.id]?sum[c.id].t/sum[c.id].n:null,votes:sum[c.id]?.n||0})).sort((a,b)=>(a.avg??1e9)-(b.avg??1e9));
 }
 // Photos arrive already shrunk to a square JPEG by the browser.
 export function photo(p){

@@ -13,5 +13,5 @@ export default route('POST',async(b,req)=>{
   else if(b.action==='unvote'){need(typeof b.id==='string','Bad request');await redis('HDEL','votes',b.id)}
   else need(b.action==='list','Bad request');
   const sugs=await hash('sugs'),votes=await hash('votes'),list=cars(sugs);
-  return {cars:list,sugs:sugs.sort((x,y)=>x.ok-y.ok||y.t-x.t),votes:votes.sort((x,y)=>y.t-x.t).map(({id,n,o,x,t})=>({id,n,o,x:x||[],t})),results:results(list,votes)};
+  return {cars:list,sugs:sugs.sort((x,y)=>x.ok-y.ok||y.t-x.t),votes:votes.sort((x,y)=>y.t-x.t).map(({id,n,o,t})=>({id,n,o,t})),results:results(list,votes)};
 });
