@@ -13,7 +13,7 @@
 <div id="app" hidden>
 <section class="band tint"><div class="in"><h2>Suggested cars</h2><p id="ns"></p><div class="cards" id="sugs"></div></div></section>
 <section class="band"><div class="in"><div class="row" style="justify-content:space-between"><h2>Leaderboard</h2><button class="b" id="re">Refresh</button></div><p id="nv"></p><ol class="res" id="res"></ol></div></section>
-<section class="band tint"><div class="in"><h2>Votes</h2><div id="votes" style="margin-top:16px"></div><button class="b" id="csv" style="margin-top:14px">Download as a spreadsheet (CSV)</button></div></section>
+<section class="band tint"><div class="in"><h2>Each person’s full ranking</h2><div id="votes" style="margin-top:16px"></div><button class="b" id="csv" style="margin-top:14px">Download as a spreadsheet (CSV)</button></div></section>
 </div></main>
 <script type="module">
 import {$,esc,pic,api,board,square} from '/shared.js';
@@ -24,7 +24,7 @@ function draw(){
   $('login').hidden=true;$('app').hidden=false;const n=Object.fromEntries(D.cars.map(c=>[c.id,c.n])),w=D.sugs.filter(s=>!s.ok).length;
   $('ns').textContent=D.sugs.length?`${w} waiting for you to check.`:'None yet.';
   $('sugs').innerHTML=D.sugs.map(s=>`<form class="card" data-id="${esc(s.id)}">${pic(s)}<span class="tag">${s.ok?'In the list':'Waiting'}${s.by?`, from ${esc(s.by)}`:''}</span><label>Car<input name="n" maxlength="50" value="${esc(s.n)}"></label><label>Year or version<input name="d" maxlength="60" value="${esc(s.d)}"></label><label>${s.img?'Replace photo':'Add a photo'}<input name="p" type="file" accept="image/*"></label><div class="row"><button class="b on" name="ok">${s.ok?'Save changes':'Add to list'}</button>${s.ok?'<button class="b" name="off">Take off list</button>':''}<button class="b" name="drop">Delete</button></div></form>`).join('');
-  $('nv').textContent=D.votes.length?`From ${D.votes.length} ${D.votes.length===1?'vote':'votes'}.`:'No votes yet.';board($('res'),D);
+  $('nv').textContent=D.votes.length?`From ${D.votes.length} ${D.votes.length===1?'vote':'votes'}. Under each car is where each person ranked it.`:'No votes yet.';board($('res'),D);
   $('votes').innerHTML=D.votes.map(v=>`<details><summary>${esc(v.n)}<span class="small">${new Date(v.t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span></summary><ol>${v.o.filter(i=>Object.hasOwn(n,i)).map(i=>`<li>${esc(n[i])}</li>`).join('')}</ol><button class="b" data-un="${esc(v.id)}">Delete this vote</button></details>`).join('');$('csv').disabled=!D.votes.length;
 }
 // Deleting needs a second tap.
