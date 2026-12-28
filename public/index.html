@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en-GB"><head><meta charset="utf-8"><title>Rank the cars</title>
+<html lang="en-GB"><head><meta charset="utf-8"><script src="/debug.js"></script><title>Rank the cars</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Tap your favourites in order, then see how everyone voted.">
 <meta property="og:title" content="Rank the cars"><meta property="og:description" content="Tap your favourites in order, then see how everyone voted.">
@@ -53,14 +53,15 @@ body{padding-bottom:84px}
 <div id="bar"><span id="num"></span><a href="#mine" id="see">See my ranking</a></div>
 <script type="module">
 import {CARS} from '/cars.js';
-import {$,esc,pic,api,board,square} from '/shared.js';
+import {$,esc,has,uuid,pic,api,board,square} from '/shared.js';
+const dbg=window.dbg||(()=>{});
 const KEY='rankcars';const X=Object.fromEntries(CARS.map(c=>[c.id,c.x]));let cars=CARS,S={r:[],name:'',voter:'',sent:''},undo=null;
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&Array.isArray(o.r))S={...S,...o}}catch{}
-if(!/^[a-f0-9-]{36}$/.test(S.voter))S.voter=crypto.randomUUID();
+if(!/^[a-f0-9-]{36}$/.test(S.voter))S.voter=uuid();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const by=()=>Object.fromEntries(cars.map(c=>[c.id,c]));
 const say=(id,t,bad)=>{$(id).textContent=t;$(id).classList.toggle('bad',!!bad)};
-const known=()=>{const b=by();return S.r.filter(i=>Object.hasOwn(b,i))};
+const known=()=>{const b=by();return S.r.filter(i=>has(b,i))};
 const MIN=5,sig=()=>known().join();
 function grid(){
   $('grid').innerHTML=cars.map(c=>`<div data-id="${esc(c.id)}"><div class="ph"><button class="pick" aria-pressed="false" aria-label="Rank ${esc(c.n)}">${pic(c)}<span class="plate"></span></button></div><b>${esc(c.n)}</b><small>${esc(c.d)}</small><div class="act"><button class="ud add" aria-label="Add ${esc(c.n)} to my ranking">Add to ranking</button><div class="mv" hidden><button class="ud" data-m="-1" aria-label="Move ${esc(c.n)} up">▲ Up</button><button class="ud" data-m="1" aria-label="Move ${esc(c.n)} down">▼ Down</button></div><div class="slot">${c.x?.length?`<button class="more" data-more aria-label="More images of ${esc(c.n)}">More images</button>`:''}</div></div></div>`).join('');draw();
@@ -70,7 +71,7 @@ function draw(){
   for(const el of $('grid').children){const p=r.indexOf(el.dataset.id),m=el.querySelector('.mv');el.querySelector('.pick').setAttribute('aria-pressed',p>=0);el.querySelector('.add').hidden=p>=0;el.querySelector('.plate').textContent=p<0?'':p+1;m.hidden=p<0;m.children[0].disabled=p===0;m.children[1].disabled=p===r.length-1}
   $('list').innerHTML=r.map((id,i)=>{const n=esc(b[id].n);return `<li data-id="${esc(id)}"><span class="plate">${i+1}</span>${pic(b[id])}<b>${n}</b><span class="k"><button class="ud" data-m="-1" aria-label="Move ${n} up"${i?'':' disabled'}>▲</button><button class="ud" data-m="1" aria-label="Move ${n} down"${i<r.length-1?'':' disabled'}>▼</button><button class="ud x" data-m="0" aria-label="Remove ${n}">×</button></span></li>`}).join('');
   $('tip').textContent=r.length&&r.length<MIN?`Pick ${MIN-r.length} more to complete your top 5.`:r.length===MIN?'That’s your top 5. Submit it now, or keep going to rank more.':r.length?'Use ▲ and ▼ to move a car up or down, or × to take it out.':'Nothing ranked yet. Tap a car above to start.';
-  $('go').disabled=r.length<MIN;$('go').textContent=r.length<MIN?`Pick ${MIN-r.length} more to submit`:S.sent?'Update my ranking':r.length===MIN?'Submit my top 5':'Submit my ranking';
+  $('go').textContent=r.length<MIN?`Pick ${MIN-r.length} more to submit`:S.sent?'Update my ranking':r.length===MIN?'Submit my top 5':'Submit my ranking';
   $('clear').disabled=!r.length&&!undo;$('clear').textContent=undo?'Undo clear':'Clear all';
   $('num').textContent=r.length<MIN?`${r.length} of your top 5`:r.length===MIN?'Top 5 done':`${r.length} of ${cars.length} ranked`;$('see').textContent=r.length<MIN||S.sent===sig()?'See my ranking':'Review and submit';save();
 }
@@ -91,10 +92,10 @@ const go=d=>strip.scrollTo({left:(at()+d)*strip.clientWidth,behavior:matchMedia(
 function show(id){
   const c=by()[id];$('pt').textContent=c.n;
   strip.innerHTML=[`/sq/${c.id}.jpg`,...c.x.map((_,i)=>`/sq/${c.id}-${i+2}.jpg`)].map((u,i)=>`<img src="${u}" alt="${esc(c.n)}, photo ${i+1}" width="800" height="800">`).join('');
-  $('pics').showModal();strip.scrollLeft=0;step();
+  $('pics').showModal?$('pics').showModal():$('pics').setAttribute('open','');strip.scrollLeft=0;step();
 }
-strip.onscroll=step;$('pb').onclick=()=>go(-1);$('pf').onclick=()=>go(1);$('px').onclick=()=>$('pics').close();
-$('pics').onclick=e=>{if(e.target===$('pics'))$('pics').close()};
+strip.onscroll=step;$('pb').onclick=()=>go(-1);$('pf').onclick=()=>go(1);const shut=()=>$('pics').close?$('pics').close():$('pics').removeAttribute('open');$('px').onclick=shut;
+$('pics').onclick=e=>{if(e.target===$('pics'))shut()};
 $('pics').onkeydown=e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();go(d)}};
 $('name').value=S.name;$('name').oninput=e=>{S.name=e.target.value;save()};
 const gate=()=>{$('lock').hidden=!!S.sent;$('show').hidden=!S.sent;if(!S.sent){$('res').innerHTML='';$('how').hidden=true}};
@@ -102,9 +103,14 @@ const people=n=>$('count').textContent=n?`${n} ${n===1?'person has':'people have
 function take(d){if(d.cars.map(c=>c.id+c.n+c.d+c.v).join()!==cars.map(c=>c.id+c.n+c.d+c.v).join()){cars=d.cars.map(c=>({...c,x:X[c.id]}));grid()}people(d.voters);
   if(d.results){board($('res'),d);$('how').hidden=!d.voters;$('rsaid').textContent=''}}
 $('send').onsubmit=async e=>{e.preventDefault();
+  // Read the box itself: some phones fill in a name without telling the page.
+  S.name=$('name').value;save();
+  const r=known(),now=sig(),left=MIN-r.length;
+  dbg(`Submit tapped: ${r.length} ranked, name ${S.name.trim()?'filled in':'EMPTY'}, voter id ${/^[a-f0-9-]{36}$/.test(S.voter)?'ok':'BAD'}`);
+  if(left>0){say('said',`Pick ${left} more ${left===1?'car':'cars'} first, to make a top 5.`,1);$('said').scrollIntoView({block:'center'});return}
   if(!S.name.trim()){say('said','Add your name first.',1);$('name').focus();return}
-  const r=known(),now=sig();$('go').disabled=true;say('said','Sending…');
-  try{const d=await api('vote',{voter:S.voter,name:S.name,order:r});S.sent=now;gate();take(d);say('said','Your ranking is in. Scroll down to see how everyone voted.')}catch(x){say('said',x.message,1)}draw()};
+  $('go').disabled=true;say('said','Sending…');
+  try{const d=await api('vote',{voter:S.voter,name:S.name,order:r});S.sent=now;gate();take(d);say('said','Your ranking is in. Scroll down to see how everyone voted.')}catch(x){dbg('Submit failed: '+x.message);say('said',x.message,1);$('said').scrollIntoView({block:'center'})}$('go').disabled=false;draw()};
 async function load(){
   try{take(await api('state'));if(S.sent)take(await api('results',{voter:S.voter}))}
   catch(x){if(x.status===403){S.sent='';gate();draw()}else $('rsaid').textContent=x.message}
@@ -115,5 +121,5 @@ $('sug').onsubmit=async e=>{e.preventDefault();const car=$('scar').value.trim();
   $('sgo').disabled=true;say('ssaid','Sending…');
   try{const f=$('spic').files[0];await api('suggest',{car,detail:$('sdet').value,name:S.name,photo:f?await square(f):''});$('sug').reset();say('ssaid','Thanks. The organiser will take a look.')}catch(x){say('ssaid',x.message,1)}$('sgo').disabled=false};
 $('cred').innerHTML=CARS.map(c=>`<li>${esc(c.n)}: ${[[c.by,c.l,c.f],...c.x].map(([by,l,f],i)=>`<a style="color:inherit" href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f.replace(/ /g,'_'))}">photo ${i+1}</a> ${esc(by)}, ${esc(l)}`).join('; ')}</li>`).join('');
-grid();gate();load();
+grid();gate();load();window.pageReady=1;dbg(`Page started: ${cars.length} cars, ${known().length} already ranked, ${S.sent?'has':'has not'} submitted before`);
 </script></body></html>

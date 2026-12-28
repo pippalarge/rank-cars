@@ -41,7 +41,8 @@ export const route=(method,fn)=>async(req,res)=>{
     res.status(200).json(await fn(b,req));
   }catch(e){
     if(!(e instanceof Oops))console.error(e);
-    res.status(e.status||500).json({error:e instanceof Oops?e.message:'Something went wrong. Please try again.'});
+    const db=/^redis|ECONN|ETIMEDOUT|fetch failed|[Ss]ocket/.test(e.message);
+    res.status(e.status||500).json({error:e instanceof Oops?e.message:db?'The database didn’t respond. Please try again.':'Something went wrong on the server. Please try again.'});
   }
 };
 const ip=req=>createHash('sha256').update(String(req.headers['x-real-ip']||req.headers['x-forwarded-for']||'')).digest('hex').slice(0,16);

@@ -21,6 +21,10 @@ Voting works once step 5 has finished. Before that, the page says that the datab
 - Cars are sorted by average position, so lower is better.
 - Cars someone left out share the average of that person's remaining places.
 
+## If someone has trouble
+
+Ask them to open the page with `?debug=1` on the end of the address and try again. A log appears at the top, with a **Copy log** button. It doesn't include their name or ranking.
+
 ## Good to know
 
 - People only see the leaderboard after they submit. The organiser can always see it in `/manage`.

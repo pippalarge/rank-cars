@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en-GB"><head><meta charset="utf-8"><title>Manage the car ranking</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en-GB"><head><meta charset="utf-8"><script src="/debug.js"></script><title>Manage the car ranking</title><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&display=swap"><link rel="stylesheet" href="/shared.css">
 <style>
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:16px;margin-top:18px}
@@ -16,7 +16,7 @@
 <section class="band tint"><div class="in"><h2>Each person’s full ranking</h2><div id="votes" style="margin-top:16px"></div><button class="b" id="csv" style="margin-top:14px">Download as a spreadsheet (CSV)</button></div></section>
 </div></main>
 <script type="module">
-import {$,esc,pic,api,board,square} from '/shared.js';
+import {$,esc,has,pic,api,board,square} from '/shared.js';
 let key='',D=null;try{key=sessionStorage.getItem('rankkey')||''}catch{}
 const say=(t,bad)=>{$('said').textContent=t;$('said').classList.toggle('bad',!!bad)};
 async function call(b,msg=''){say('Working…');try{D=await api('manage',{key,...b});try{sessionStorage.setItem('rankkey',key)}catch{}draw();say(msg);return 1}catch(x){say(x.message,1);$('said').scrollIntoView({block:'center'})}}
@@ -25,7 +25,7 @@ function draw(){
   $('ns').textContent=D.sugs.length?`${w} waiting for you to check.`:'None yet.';
   $('sugs').innerHTML=D.sugs.map(s=>`<form class="card" data-id="${esc(s.id)}">${pic(s)}<span class="tag">${s.ok?'In the list':'Waiting'}${s.by?`, from ${esc(s.by)}`:''}</span><label>Car<input name="n" maxlength="50" value="${esc(s.n)}"></label><label>Year or version<input name="d" maxlength="60" value="${esc(s.d)}"></label><label>${s.img?'Replace photo':'Add a photo'}<input name="p" type="file" accept="image/*"></label><div class="row"><button class="b on" name="ok">${s.ok?'Save changes':'Add to list'}</button>${s.ok?'<button class="b" name="off">Take off list</button>':''}<button class="b" name="drop">Delete</button></div></form>`).join('');
   $('nv').textContent=D.votes.length?`From ${D.votes.length} ${D.votes.length===1?'vote':'votes'}. Under each car is where each person ranked it.`:'No votes yet.';board($('res'),D);
-  $('votes').innerHTML=D.votes.map(v=>`<details><summary>${esc(v.n)}<span class="small">${new Date(v.t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span></summary><ol>${v.o.filter(i=>Object.hasOwn(n,i)).map(i=>`<li>${esc(n[i])}</li>`).join('')}</ol><button class="b" data-un="${esc(v.id)}">Delete this vote</button></details>`).join('');$('csv').disabled=!D.votes.length;
+  $('votes').innerHTML=D.votes.map(v=>`<details><summary>${esc(v.n)}<span class="small">${new Date(v.t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span></summary><ol>${v.o.filter(i=>has(n,i)).map(i=>`<li>${esc(n[i])}</li>`).join('')}</ol><button class="b" data-un="${esc(v.id)}">Delete this vote</button></details>`).join('');$('csv').disabled=!D.votes.length;
 }
 // Deleting needs a second tap.
 const sure=b=>{if(b.dataset.sure)return true;const t=b.textContent;b.dataset.sure=1;b.textContent='Tap again to delete';setTimeout(()=>{delete b.dataset.sure;b.textContent=t},4000)};
@@ -38,5 +38,6 @@ $('votes').onclick=e=>{const b=e.target.closest('[data-un]');if(b&&sure(b))call(
 $('csv').onclick=()=>{const q=s=>{s=String(s);return '"'+(/^[=+\-@]/.test(s)?"'"+s:s).replace(/"/g,'""')+'"'};
   const rows=[['Name','Time',...D.cars.map(c=>c.n)],...D.votes.map(v=>[v.n,new Date(v.t).toLocaleString('en-GB'),...D.cars.map(c=>v.o.indexOf(c.id)+1||'')])];
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}));a.download='car-ranking-votes.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+window.pageReady=1;
 if(key)call({action:'list'});
 </script></body></html>
